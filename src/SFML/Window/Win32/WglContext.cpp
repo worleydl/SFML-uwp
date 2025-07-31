@@ -48,6 +48,11 @@
 #include <glad/wgl.h>
 #endif
 
+// UWP: Special SwapBuffers call for gallium
+typedef BOOL(WINAPI* PFN_wglSwapBuffers)(HDC);
+PFN_wglSwapBuffers wglSwapBuffers = NULL;
+
+extern "C" __declspec(dllimport) void  uwp_ProcessEvents();
 extern "C" __declspec(dllimport) void* uwp_GetWindowReference();
 
 namespace
@@ -95,6 +100,9 @@ void ensureExtensionsInit(HDC deviceContext)
         // We don't check the return value since the extension
         // flags are cleared even if loading fails
         gladLoadWGL(deviceContext, sf::priv::WglContext::getFunction);
+
+        // UWP needs custom swap buffers
+        wglSwapBuffers = (PFN_wglSwapBuffers)sf::priv::WglContext::getFunction("wglSwapBuffers");
     }
 }
 } // namespace WglContextImpl
@@ -227,7 +235,13 @@ bool WglContext::makeCurrent(bool current)
 void WglContext::display()
 {
     if (m_deviceContext && m_context)
+#if 0
         SwapBuffers(m_deviceContext);
+#else
+        wglSwapBuffers(m_deviceContext);
+#endif
+
+    uwp_ProcessEvents();
 }
 
 
@@ -461,6 +475,7 @@ int WglContext::selectBestPixelFormat(HDC deviceContext, unsigned int bitsPerPix
 ////////////////////////////////////////////////////////////
 void WglContext::setDevicePixelFormat(unsigned int bitsPerPixel)
 {
+    #if 0 // Disabled for UWP
     const int bestFormat = selectBestPixelFormat(m_deviceContext, bitsPerPixel, m_settings);
 
     if (bestFormat == 0)
@@ -477,7 +492,6 @@ void WglContext::setDevicePixelFormat(unsigned int bitsPerPixel)
     DescribePixelFormat(m_deviceContext, bestFormat, sizeof(actualFormat), &actualFormat);
 
     // Set the chosen pixel format
-    #if 0 // Disabled for UWP
     if (SetPixelFormat(m_deviceContext, bestFormat, &actualFormat) == FALSE)
     {
         err() << "Failed to set pixel format for device context: " << getErrorString(GetLastError()) << '\n'
@@ -491,9 +505,8 @@ void WglContext::setDevicePixelFormat(unsigned int bitsPerPixel)
 ////////////////////////////////////////////////////////////
 void WglContext::updateSettingsFromPixelFormat()
 {
-    const int format = GetPixelFormat(m_deviceContext);
-
     #if 0
+    const int format = GetPixelFormat(m_deviceContext);
     if (format == 0)
     {
         err() << "Failed to get selected pixel format: " << getErrorString(GetLastError()) << std::endl;
@@ -527,6 +540,8 @@ void WglContext::updateSettingsFromPixelFormat()
             return true;
         }();
     }
+    #else
+    const int format = 0; 
     #endif
 
     if (SF_GLAD_WGL_ARB_pixel_format)
@@ -611,6 +626,12 @@ void WglContext::updateSettingsFromPixelFormat()
         m_settings.stencilBits       = 8; //actualFormat.cStencilBits;
         m_settings.antiAliasingLevel = 0;
     }
+
+        // Additional force, cleanup later
+        m_settings.depthBits = 24; //actualFormat.cDepthBits;
+        m_settings.stencilBits       = 8; //actualFormat.cStencilBits;
+        m_settings.antiAliasingLevel = 0;
+
 }
 
 
@@ -660,7 +681,7 @@ void WglContext::createSurface(WglContext* shared, Vector2u size, unsigned int b
         // with other contexts and thus wglShareLists would always fail
 
         // Create the hidden window
-        #if 1
+        #if 0
         m_window = CreateWindowA("STATIC",
                                  "",
                                  WS_POPUP | WS_DISABLED,
@@ -676,7 +697,7 @@ void WglContext::createSurface(WglContext* shared, Vector2u size, unsigned int b
         #else
         m_window = static_cast<HWND>(uwp_GetWindowReference());
         #endif
-        m_deviceContext = (HDC)uwp_GetWindowReference(); //GetDC(m_window); 
+        m_deviceContext = reinterpret_cast<HDC>(uwp_GetWindowReference()); //GetDC(m_window); 
 
         m_ownsWindow = true;
 
@@ -697,7 +718,7 @@ void WglContext::createSurface(HWND window, unsigned int bitsPerPixel)
     #else
     m_window = static_cast<HWND>(uwp_GetWindowReference());
     #endif
-    m_deviceContext = uwp_GetWindowReference();
+    m_deviceContext = (HDC) uwp_GetWindowReference();
      //GetDC(window);
 
     // Set the pixel format of the device context

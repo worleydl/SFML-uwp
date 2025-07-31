@@ -44,6 +44,7 @@
 #include <cstddef>
 #include <cstring>
 
+extern "C" __declspec(dllimport) void* uwp_GetScreenSize(int *, int*);
 extern "C" __declspec(dllimport) void* uwp_GetWindowReference();
 
 // Fix for MinGW not finding certain macros.
@@ -402,10 +403,17 @@ void WindowImplWin32::setPosition(Vector2i position)
 ////////////////////////////////////////////////////////////
 Vector2u WindowImplWin32::getSize() const
 {
+#if 0
     RECT rect;
     GetClientRect(m_handle, &rect);
 
     return Vector2u(Vector2<LONG>(rect.right - rect.left, rect.bottom - rect.top));
+#else
+    int x, y;
+    //uwp_GetScreenSize(&x, &y);
+    return Vector2u(3840, 2160);
+
+#endif
 }
 
 

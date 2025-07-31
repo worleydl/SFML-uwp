@@ -16,14 +16,6 @@ if(${CMAKE_SYSTEM_NAME} STREQUAL "Windows")
         message(FATAL_ERROR "Unsupported architecture")
         return()
     endif()
-
-elseif(${CMAKE_SYSTEM_NAME} STREQUAL "WindowsStore")
-    set(SFML_OS_WINDOWS 1)
-    set(ARCH_X64 1)
-
-    # don't use the OpenGL ES implementation on Windows
-    set(OPENGL_ES 0)
-
 elseif(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
     set(SFML_OS_UNIX 1)
 

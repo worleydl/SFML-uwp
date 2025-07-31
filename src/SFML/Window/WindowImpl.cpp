@@ -120,6 +120,7 @@ std::unique_ptr<WindowImpl> WindowImpl::create(
     State                  state,
     const ContextSettings& settings)
 {
+    #if 0
     // Fullscreen style requires some tests
     if (state == State::Fullscreen)
     {
@@ -139,6 +140,7 @@ std::unique_ptr<WindowImpl> WindowImpl::create(
                   << " }, bitsPerPixel: " << mode.bitsPerPixel << " }" << std::endl;
         }
     }
+    #endif
 
     // Check validity of style according to the underlying platform
 #if defined(SFML_SYSTEM_IOS) || defined(SFML_SYSTEM_ANDROID)
