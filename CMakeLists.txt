@@ -126,9 +126,6 @@ if(SFML_COMPILER_MSVC)
     if(CMAKE_CXX_COMPILER_LAUNCHER)
         set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
     endif()
-
-    # UWP hack, /MT dlls will run but not /MD
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
 # define SFML_OPENGL_ES if needed

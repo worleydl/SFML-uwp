@@ -493,6 +493,7 @@ void WglContext::updateSettingsFromPixelFormat()
 {
     const int format = GetPixelFormat(m_deviceContext);
 
+    #if 0
     if (format == 0)
     {
         err() << "Failed to get selected pixel format: " << getErrorString(GetLastError()) << std::endl;
@@ -526,6 +527,7 @@ void WglContext::updateSettingsFromPixelFormat()
             return true;
         }();
     }
+    #endif
 
     if (SF_GLAD_WGL_ARB_pixel_format)
     {
@@ -545,8 +547,8 @@ void WglContext::updateSettingsFromPixelFormat()
         else
         {
             err() << "Failed to retrieve pixel format information: " << getErrorString(GetLastError()) << std::endl;
-            m_settings.depthBits   = actualFormat.cDepthBits;
-            m_settings.stencilBits = actualFormat.cStencilBits;
+            //m_settings.depthBits   = actualFormat.cDepthBits;
+            //m_settings.stencilBits = actualFormat.cStencilBits;
         }
 
         if (SF_GLAD_WGL_ARB_multisample)
@@ -603,8 +605,10 @@ void WglContext::updateSettingsFromPixelFormat()
     }
     else
     {
-        m_settings.depthBits         = actualFormat.cDepthBits;
-        m_settings.stencilBits       = actualFormat.cStencilBits;
+        // UWP TODO: Need to investigate pixel format stuff eventually but gallium only supports 8/8 without hdr flags
+        // >> There's definitely a call in gallium to fetch formats, might have to use wgl specific calls instead of gdi
+        m_settings.depthBits = 8; //actualFormat.cDepthBits;
+        m_settings.stencilBits       = 8; //actualFormat.cStencilBits;
         m_settings.antiAliasingLevel = 0;
     }
 }
@@ -693,7 +697,7 @@ void WglContext::createSurface(HWND window, unsigned int bitsPerPixel)
     #else
     m_window = static_cast<HWND>(uwp_GetWindowReference());
     #endif
-    m_deviceContext = (HDC)uwp_GetWindowReference();
+    m_deviceContext = uwp_GetWindowReference();
      //GetDC(window);
 
     // Set the pixel format of the device context
