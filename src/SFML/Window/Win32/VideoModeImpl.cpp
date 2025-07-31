@@ -61,9 +61,15 @@ std::vector<VideoMode> VideoModeImpl::getFullscreenModes()
 VideoMode VideoModeImpl::getDesktopMode()
 {
     DEVMODE win32Mode;
+    #if 0
     win32Mode.dmSize        = sizeof(win32Mode);
     win32Mode.dmDriverExtra = 0;
     EnumDisplaySettings(nullptr, ENUM_CURRENT_SETTINGS, &win32Mode);
+    #else
+    win32Mode.dmPelsWidth = 3840;
+    win32Mode.dmPelsHeight = 2160;
+    win32Mode.dmBitsPerPel = 32;
+    #endif
     return VideoMode({win32Mode.dmPelsWidth, win32Mode.dmPelsHeight}, win32Mode.dmBitsPerPel);
 }
 
