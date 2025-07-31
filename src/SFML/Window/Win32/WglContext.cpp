@@ -475,7 +475,6 @@ int WglContext::selectBestPixelFormat(HDC deviceContext, unsigned int bitsPerPix
 ////////////////////////////////////////////////////////////
 void WglContext::setDevicePixelFormat(unsigned int bitsPerPixel)
 {
-    #if 0 // Disabled for UWP
     const int bestFormat = selectBestPixelFormat(m_deviceContext, bitsPerPixel, m_settings);
 
     if (bestFormat == 0)
@@ -498,14 +497,12 @@ void WglContext::setDevicePixelFormat(unsigned int bitsPerPixel)
               << "Cannot create OpenGL context" << std::endl;
         return;
     }
-    #endif
 }
 
 
 ////////////////////////////////////////////////////////////
 void WglContext::updateSettingsFromPixelFormat()
 {
-    #if 0
     const int format = GetPixelFormat(m_deviceContext);
     if (format == 0)
     {
@@ -540,9 +537,6 @@ void WglContext::updateSettingsFromPixelFormat()
             return true;
         }();
     }
-    #else
-    const int format = 0; 
-    #endif
 
     if (SF_GLAD_WGL_ARB_pixel_format)
     {
@@ -562,8 +556,8 @@ void WglContext::updateSettingsFromPixelFormat()
         else
         {
             err() << "Failed to retrieve pixel format information: " << getErrorString(GetLastError()) << std::endl;
-            //m_settings.depthBits   = actualFormat.cDepthBits;
-            //m_settings.stencilBits = actualFormat.cStencilBits;
+            m_settings.depthBits   = actualFormat.cDepthBits;
+            m_settings.stencilBits = actualFormat.cStencilBits;
         }
 
         if (SF_GLAD_WGL_ARB_multisample)
@@ -620,18 +614,10 @@ void WglContext::updateSettingsFromPixelFormat()
     }
     else
     {
-        // UWP TODO: Need to investigate pixel format stuff eventually but gallium only supports 8/8 without hdr flags
-        // >> There's definitely a call in gallium to fetch formats, might have to use wgl specific calls instead of gdi
-        m_settings.depthBits = 8; //actualFormat.cDepthBits;
-        m_settings.stencilBits       = 8; //actualFormat.cStencilBits;
+        m_settings.depthBits = actualFormat.cDepthBits;
+        m_settings.stencilBits = actualFormat.cStencilBits;
         m_settings.antiAliasingLevel = 0;
     }
-
-        // Additional force, cleanup later
-        m_settings.depthBits = 24; //actualFormat.cDepthBits;
-        m_settings.stencilBits       = 8; //actualFormat.cStencilBits;
-        m_settings.antiAliasingLevel = 0;
-
 }
 
 
@@ -681,7 +667,6 @@ void WglContext::createSurface(WglContext* shared, Vector2u size, unsigned int b
         // with other contexts and thus wglShareLists would always fail
 
         // Create the hidden window
-        #if 0
         m_window = CreateWindowA("STATIC",
                                  "",
                                  WS_POPUP | WS_DISABLED,
@@ -694,10 +679,7 @@ void WglContext::createSurface(WglContext* shared, Vector2u size, unsigned int b
                                  GetModuleHandle(nullptr),
                                  nullptr);
         ShowWindow(m_window, SW_HIDE);
-        #else
-        m_window = static_cast<HWND>(uwp_GetWindowReference());
-        #endif
-        m_deviceContext = reinterpret_cast<HDC>(uwp_GetWindowReference()); //GetDC(m_window); 
+        m_deviceContext = GetDC(m_window);
 
         m_ownsWindow = true;
 
@@ -713,13 +695,8 @@ void WglContext::createSurface(WglContext* shared, Vector2u size, unsigned int b
 ////////////////////////////////////////////////////////////
 void WglContext::createSurface(HWND window, unsigned int bitsPerPixel)
 {
-    #if 0
     m_window        = window;
-    #else
-    m_window = static_cast<HWND>(uwp_GetWindowReference());
-    #endif
-    m_deviceContext = (HDC) uwp_GetWindowReference();
-     //GetDC(window);
+    m_deviceContext = GetDC(window);
 
     // Set the pixel format of the device context
     setDevicePixelFormat(bitsPerPixel);
@@ -843,8 +820,8 @@ void WglContext::createContext(WglContext* shared)
     if (!m_context)
     {
         // set the context version to 1.1 (arbitrary) and disable flags
-        m_settings.majorVersion   = 1;
-        m_settings.minorVersion   = 1;
+        m_settings.majorVersion   = 4;
+        m_settings.minorVersion   = 6;
         m_settings.attributeFlags = ContextSettings::Default;
 
         m_context = wglCreateContext(m_deviceContext);

@@ -212,7 +212,6 @@ m_lastSize(mode.size),
 m_fullscreen(state == State::Fullscreen),
 m_cursorGrabbed(m_fullscreen)
 {
-    #if 0
     // Set that this process is DPI aware and can handle DPI scaling
     setProcessDpiAware();
 
@@ -269,9 +268,6 @@ m_cursorGrabbed(m_fullscreen)
     DEV_BROADCAST_DEVICEINTERFACE deviceInterface =
         {sizeof(DEV_BROADCAST_DEVICEINTERFACE), DBT_DEVTYP_DEVICEINTERFACE, 0, guidDevinterfaceHid, {0}};
     RegisterDeviceNotification(m_handle, &deviceInterface, DEVICE_NOTIFY_WINDOW_HANDLE);
-    #else
-    m_handle = static_cast<HWND>(uwp_GetWindowReference());
-    #endif
 
     // If we're the first window handle, we only need to poll for joysticks when WM_DEVICECHANGE message is received
     if (m_handle)
