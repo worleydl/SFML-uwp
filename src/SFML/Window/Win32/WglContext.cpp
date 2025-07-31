@@ -48,6 +48,8 @@
 #include <glad/wgl.h>
 #endif
 
+extern "C" __declspec(dllimport) void* uwp_GetWindowReference();
+
 namespace
 {
 namespace WglContextImpl
@@ -475,12 +477,14 @@ void WglContext::setDevicePixelFormat(unsigned int bitsPerPixel)
     DescribePixelFormat(m_deviceContext, bestFormat, sizeof(actualFormat), &actualFormat);
 
     // Set the chosen pixel format
+    #if 0 // Disabled for UWP
     if (SetPixelFormat(m_deviceContext, bestFormat, &actualFormat) == FALSE)
     {
         err() << "Failed to set pixel format for device context: " << getErrorString(GetLastError()) << '\n'
               << "Cannot create OpenGL context" << std::endl;
         return;
     }
+    #endif
 }
 
 
@@ -652,6 +656,7 @@ void WglContext::createSurface(WglContext* shared, Vector2u size, unsigned int b
         // with other contexts and thus wglShareLists would always fail
 
         // Create the hidden window
+        #if 1
         m_window = CreateWindowA("STATIC",
                                  "",
                                  WS_POPUP | WS_DISABLED,
@@ -664,7 +669,10 @@ void WglContext::createSurface(WglContext* shared, Vector2u size, unsigned int b
                                  GetModuleHandle(nullptr),
                                  nullptr);
         ShowWindow(m_window, SW_HIDE);
-        m_deviceContext = GetDC(m_window);
+        #else
+        m_window = static_cast<HWND>(uwp_GetWindowReference());
+        #endif
+        m_deviceContext = (HDC)uwp_GetWindowReference(); //GetDC(m_window); 
 
         m_ownsWindow = true;
 
@@ -680,8 +688,13 @@ void WglContext::createSurface(WglContext* shared, Vector2u size, unsigned int b
 ////////////////////////////////////////////////////////////
 void WglContext::createSurface(HWND window, unsigned int bitsPerPixel)
 {
+    #if 0
     m_window        = window;
-    m_deviceContext = GetDC(window);
+    #else
+    m_window = static_cast<HWND>(uwp_GetWindowReference());
+    #endif
+    m_deviceContext = (HDC)uwp_GetWindowReference();
+     //GetDC(window);
 
     // Set the pixel format of the device context
     setDevicePixelFormat(bitsPerPixel);

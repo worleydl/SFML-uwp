@@ -480,6 +480,8 @@ bool JoystickImpl::isConnected(unsigned int index)
         return isConnectedDInput(index);
 
     ConnectionCache& cache                  = connectionCache[index];
+    // UWP: No joyGet* available in winmm
+    #if 0
     constexpr Time   connectionRefreshDelay = milliseconds(500);
     if (!lazyUpdates && cache.timer.getElapsedTime() > connectionRefreshDelay)
     {
@@ -490,6 +492,7 @@ bool JoystickImpl::isConnected(unsigned int index)
 
         cache.timer.restart();
     }
+    #endif
     return cache.connected;
 }
 
@@ -523,7 +526,9 @@ void JoystickImpl::updateConnections()
         joyInfo.dwSize         = sizeof(joyInfo);
         joyInfo.dwFlags        = 0;
         ConnectionCache& cache = connectionCache[i];
+        #if 0
         cache.connected        = joyGetPosEx(JOYSTICKID1 + i, &joyInfo) == JOYERR_NOERROR;
+        #endif
 
         cache.timer.restart();
     }
@@ -548,7 +553,11 @@ bool JoystickImpl::open(unsigned int index)
     m_index = JOYSTICKID1 + index;
 
     // Store the joystick capabilities
+    #if 0
     const bool success = joyGetDevCaps(m_index, &m_caps, sizeof(m_caps)) == JOYERR_NOERROR;
+    #else
+    const bool success = false;
+    #endif
 
     if (success)
     {
@@ -650,6 +659,7 @@ JoystickState JoystickImpl::update()
     pos.dwFlags = JOY_RETURNX | JOY_RETURNY | JOY_RETURNZ | JOY_RETURNR | JOY_RETURNU | JOY_RETURNV | JOY_RETURNBUTTONS;
     pos.dwFlags |= (m_caps.wCaps & JOYCAPS_POVCTS) ? JOY_RETURNPOVCTS : JOY_RETURNPOV;
     pos.dwSize = sizeof(JOYINFOEX);
+    #if 0
     if (joyGetPosEx(m_index, &pos) == JOYERR_NOERROR)
     {
         // The joystick is connected
@@ -692,6 +702,7 @@ JoystickState JoystickImpl::update()
         for (unsigned int i = 0; i < Joystick::ButtonCount; ++i)
             state.buttons[i] = (pos.dwButtons & (1u << i)) != 0;
     }
+    #endif
 
     return state;
 }

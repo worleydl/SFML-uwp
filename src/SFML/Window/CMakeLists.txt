@@ -280,7 +280,7 @@ if(SFML_OS_LINUX OR SFML_OS_FREEBSD OR SFML_OS_OPENBSD OR SFML_OS_NETBSD)
         target_link_libraries(sfml-window PRIVATE X11::X11 X11::Xrandr X11::Xcursor X11::Xi)
     endif()
 endif()
-target_link_libraries(sfml-window PUBLIC SFML::System)
+target_link_libraries(sfml-window PUBLIC SFML::System ${PROJECT_SOURCE_DIR}/extlibs/libuwp.lib )
 
 # glad sources
 target_include_directories(sfml-window SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/extlibs/headers/glad/include")

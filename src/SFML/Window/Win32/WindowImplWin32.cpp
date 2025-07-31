@@ -44,6 +44,8 @@
 #include <cstddef>
 #include <cstring>
 
+extern "C" __declspec(dllimport) void* uwp_GetWindowReference();
+
 // Fix for MinGW not finding certain macros.
 // https://stackoverflow.com/questions/49538390/problems-linking-with-mingw-v-4-3-0-and-libhid
 #ifdef __MINGW32__
@@ -209,6 +211,7 @@ m_lastSize(mode.size),
 m_fullscreen(state == State::Fullscreen),
 m_cursorGrabbed(m_fullscreen)
 {
+    #if 0
     // Set that this process is DPI aware and can handle DPI scaling
     setProcessDpiAware();
 
@@ -265,6 +268,9 @@ m_cursorGrabbed(m_fullscreen)
     DEV_BROADCAST_DEVICEINTERFACE deviceInterface =
         {sizeof(DEV_BROADCAST_DEVICEINTERFACE), DBT_DEVTYP_DEVICEINTERFACE, 0, guidDevinterfaceHid, {0}};
     RegisterDeviceNotification(m_handle, &deviceInterface, DEVICE_NOTIFY_WINDOW_HANDLE);
+    #else
+    m_handle = static_cast<HWND>(uwp_GetWindowReference());
+    #endif
 
     // If we're the first window handle, we only need to poll for joysticks when WM_DEVICECHANGE message is received
     if (m_handle)
@@ -435,6 +441,8 @@ void WindowImplWin32::setIcon(Vector2u size, const std::uint8_t* pixels)
         iconPixels[i * 4 + 3] = pixels[i * 4 + 3];
     }
 
+// UWP: CreateIcon not available
+#if 0
     // Create the icon from the pixel array
     m_icon = CreateIcon(GetModuleHandleW(nullptr),
                         static_cast<int>(size.x),
@@ -443,6 +451,7 @@ void WindowImplWin32::setIcon(Vector2u size, const std::uint8_t* pixels)
                         32,
                         nullptr,
                         iconPixels.data());
+#endif
 
     // Set it as both big and small icon of the window
     if (m_icon)
