@@ -31,6 +31,7 @@
 
 #include <algorithm>
 
+extern "C" __declspec(dllimport) void uwp_GetScreenSize(int* x, int* y);
 
 namespace sf::priv
 {
@@ -66,8 +67,12 @@ VideoMode VideoModeImpl::getDesktopMode()
     win32Mode.dmDriverExtra = 0;
     EnumDisplaySettings(nullptr, ENUM_CURRENT_SETTINGS, &win32Mode);
     #else
-    win32Mode.dmPelsWidth = 3840;
-    win32Mode.dmPelsHeight = 2160;
+    int x, y;
+    uwp_GetScreenSize(&x, &y);
+    win32Mode.dmPelsWidth = x;
+    win32Mode.dmPelsHeight = y;
+    //win32Mode.dmPelsWidth = 3840;
+    //win32Mode.dmPelsHeight = 2160;
     win32Mode.dmBitsPerPel = 32;
     #endif
     return VideoMode({win32Mode.dmPelsWidth, win32Mode.dmPelsHeight}, win32Mode.dmBitsPerPel);

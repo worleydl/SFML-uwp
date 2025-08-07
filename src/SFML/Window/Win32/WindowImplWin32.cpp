@@ -406,9 +406,8 @@ Vector2u WindowImplWin32::getSize() const
     return Vector2u(Vector2<LONG>(rect.right - rect.left, rect.bottom - rect.top));
 #else
     int x, y;
-    //uwp_GetScreenSize(&x, &y);
-    return Vector2u(3840, 2160);
-
+    uwp_GetScreenSize(&x, &y);
+    return Vector2u(x, y);
 #endif
 }
 
